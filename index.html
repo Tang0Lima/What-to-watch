@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#1d0810">
 <meta name="referrer" content="no-referrer">
 <style>
-:root{color-scheme:dark;--bg:#1d0810;--card:#34131e;--card2:#4a1e2c;--ink:#fff3e8;--dim:#d3b3b0;--hot:#ff6a55;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+:root{color-scheme:dark;--bg:#1d0810;--card:#34131e;--card2:#4a1e2c;--ink:#fff3e8;--dim:#d3b3b0;--hot:#ff6a55;--sheet:#280e17;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+:root.nost{--bg:#0d282c;--card:#1a4045;--card2:#28575c;--dim:#b4cfcb;--hot:#ffa648;--sheet:#123236}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -29,6 +30,10 @@ a{color:var(--hot)}h1,h2,h3,p{margin:0}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-radius:12px;padding:3px}
 .seg button{background:none;min-height:44px;border-radius:10px;font-size:15px;padding:0 6px}
 .seg [aria-pressed=true]{background:var(--ink);color:#2a0c15}
+.modes{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#bNost{font-size:15px;padding:0 12px;border-radius:12px;position:relative;overflow:hidden}
+#bNost::after{content:"";position:absolute;inset:auto 0 0;height:6px;background:linear-gradient(#e4572e 0 33%,#ffa648 33% 66%,#f6d878 66%)}
+#bNost[aria-pressed=true]{background:var(--ink);color:#2a0c15}
 #stage{display:grid;place-items:center;text-align:center}
 #card{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;height:100%;width:100%;padding:0;background:none;font-weight:400;justify-items:center;border-radius:18px}
 #card .cover{position:relative;height:100%;width:100%;display:grid;place-items:center}
@@ -40,6 +45,7 @@ a{color:var(--hot)}h1,h2,h3,p{margin:0}
 .logo{width:28px;height:28px;border-radius:7px;vertical-align:middle}
 .tag{background:var(--card2);color:var(--ink);border-radius:7px;padding:3px 8px;font-size:13px}
 .acts{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px}
+@media(max-width:380px){.head h1{font-size:20px}.acts button{padding:0 10px;font-size:16px}}
 .acts .main{grid-column:1/-1;min-height:58px;font-size:20px}
 .note{display:grid;gap:14px;justify-items:center;max-width:380px}
 .spin{width:38px;height:38px;border:4px solid var(--card2);border-top-color:var(--hot);border-radius:50%;animation:r .9s linear infinite}
@@ -56,7 +62,7 @@ input[type=text],input[type=number],input[type=search],select{width:100%;min-hei
 
 /* Info-Fenster */
 #shade{position:fixed;inset:0;background:#0009;z-index:8}
-#sheet{position:fixed;z-index:9;left:0;right:0;bottom:0;max-width:720px;margin:auto;height:82%;background:#280e17;border-radius:22px 22px 0 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#sheet{position:fixed;z-index:9;left:0;right:0;bottom:0;max-width:720px;margin:auto;height:82%;background:var(--sheet);border-radius:22px 22px 0 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #grab{touch-action:none;cursor:ns-resize;padding:8px 16px 10px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;user-select:none}
 #grab i{grid-column:1/-1;width:44px;height:5px;border-radius:3px;background:#8e5c69;margin:auto}
 #grab h2{font-size:21px;line-height:1.15}#grab button{min-height:44px;font-size:15px}
@@ -97,7 +103,7 @@ summary{min-height:48px;display:flex;align-items:center;color:var(--hot);cursor:
 <div id="glow"></div>
 <div id="app">
   <header class="head"><h1>Was gucken wir?</h1><button id="bList">Merkliste</button><button id="bFilter">Filter</button></header>
-  <div class="seg" id="types" role="group" aria-label="Film oder Serie"><button data-t="both">Beides</button><button data-t="movie">Filme</button><button data-t="tv">Serien</button></div>
+  <div class="modes"><div class="seg" id="types" role="group" aria-label="Film oder Serie"><button data-t="both">Beides</button><button data-t="movie">Filme</button><button data-t="tv">Serien</button></div><button id="bNost" aria-pressed="false">Nostalgie</button></div>
   <main id="stage" aria-live="polite"></main>
   <div>
     <div class="acts"><button id="bBack" aria-label="Vorheriger Vorschlag">Zurück</button><button id="bSave">Merken</button><button id="bSeen">Kenne ich</button><button id="bNext" class="main">Weiter</button></div>
@@ -134,7 +140,8 @@ const EMPTY={genres:[],rating:6,from:'',to:'',len:'',fsk:'',sort:'mix',rare:fals
 const GENRES=[['Action',28,10759],['Abenteuer',12,10759],['Animation',16,16],['Komödie',35,35],['Krimi',80,80],['Doku',99,99],['Drama',18,18],['Familie',10751,10751],['Kinder',0,10762],['Fantasy',14,10765],['Science-Fiction',878,10765],['Horror',27,0],['Thriller',53,0],['Mystery',9648,9648],['Liebe',10749,0],['Historie',36,0],['Krieg',10752,10768],['Musik',10402,0],['Western',37,37],['Reality',0,10764]];
 const ABOS=[['Netflix',/^netflix/i],['Prime Video',/^amazon prime video/i],['Disney+',/^disney/i],['WOW',/^wow/i],['HBO Max',/^(hbo max|max$)/i],['RTL+',/^rtl/i],['Paramount+',/^paramount/i],['Apple TV+',/^apple tv ?(\+|plus)/i,350],['Sky Go',/^sky/i],['Joyn',/^joyn$/i],['Joyn PLUS+',/^joyn.+/i],['MagentaTV',/^magenta/i],['ARD Mediathek',/^ard/i],['ZDF',/^zdf/i],['Arte',/^arte/i],['Crunchyroll',/^crunchyroll/i],['MUBI',/^mubi/i]];
 
-let key=FIXED_KEY||load('key',''), demo=false, abos=new Set(load('abos',[])), type=load('type','both');
+let key=FIXED_KEY||load('key',''), demo=false, abos=new Set(load('abos',[])), type=load('type','both'), nost=load('nost',false);
+const OLD=1999; // Nostalgie-Modus: sehr bekannte Titel bis zu diesem Jahr
 let f={...EMPTY,...load('filter',{})}, saved=load('saved',[]), seen=new Set(load('seen',[]));
 let provs=[], gen=0, pool={}, queue=[], shown=new Set(), hist=[], pos=-1, ahead=null, busy=false;
 
@@ -178,9 +185,9 @@ function query(t,page){
   const g=[...new Set(f.genres.map(n=>GENRES.find(x=>x[0]===n)?.[mv?1:2]).filter(Boolean))];
   if(f.genres.length&&!g.length)return null;
   const q={language:'de-DE',watch_region:'DE',with_watch_providers:[...abos].join('|'),with_watch_monetization_types:'flatrate|free|ads',include_adult:false,page,
-    with_genres:g.join('|'),'vote_average.gte':f.rating||'','vote_count.gte':f.rare?5:mv?200:50,
+    with_genres:g.join('|'),'vote_average.gte':f.rating||'','vote_count.gte':nost?(mv?3000:300):f.rare?5:mv?200:50,
     sort_by:f.sort==='best'?'vote_average.desc':'popularity.desc',
-    [d+'.gte']:f.from?f.from+'-01-01':'',[d+'.lte']:f.to?f.to+'-12-31':''};
+    [d+'.gte']:!nost&&f.from?f.from+'-01-01':'',[d+'.lte']:nost?OLD+'-12-31':f.to?f.to+'-12-31':''};
   if(mv){q['with_runtime.lte']=f.len;if(f.len)q['with_runtime.gte']=40;if(f.fsk!==''){q.certification_country='DE';q['certification.lte']=f.fsk}}
   return q;
 }
@@ -242,7 +249,7 @@ async function next(){
   const g=gen;busy=true;const slow=setTimeout(()=>{if(g===gen)$('stage').innerHTML='<div class="note"><div class="spin"></div><p>Suche etwas Passendes …</p></div>'},pos<0?0:250);
   try{
     const m=await(ahead||find(g));if(g!==gen)return;
-    if(!m)note(hist.length?'Das war alles':'Nichts gefunden',hist.length?'Mit diesen Filtern gibt es keine weiteren Vorschläge.':'Zu diesen Abos und Filtern passt nichts. Lockere zum Beispiel Bewertung oder Genre.','Filter ändern',openFilter);
+    if(!m)note(hist.length?'Das war alles':'Nichts gefunden',hist.length?'Mit diesen Filtern gibt es keine weiteren Vorschläge.':'Zu diesen Abos und Filtern passt nichts. '+(nost?'Schalte Nostalgie aus oder lockere Bewertung und Genre.':'Lockere zum Beispiel Bewertung oder Genre.'),'Filter ändern',openFilter);
     else{hist.push(m);pos=hist.length-1;paint();prefetch()}
   }catch(e){if(g===gen){ahead=null;e.auth?setup(e.message):note('Das hat nicht geklappt',e.message,'Nochmal versuchen',next)}}
   finally{clearTimeout(slow);if(g===gen)busy=false}
@@ -263,15 +270,16 @@ function paint(){
   paintBar();
 }
 function paintBar(){
-  const m=noting?null:cur(), n=f.genres.length+(f.rating!==EMPTY.rating)+!!f.from+!!f.to+!!f.len+(f.fsk!=='')+(f.sort!=='mix')+f.rare;
+  const m=noting?null:cur(), n=f.genres.length+(f.rating!==EMPTY.rating)+(!nost&&!!f.from)+(!nost&&!!f.to)+!!f.len+(f.fsk!=='')+(f.sort!=='mix')+(!nost&&f.rare);
   $('bFilter').textContent=n?`Filter (${n})`:'Filter';
   $('bBack').disabled=noting?!hist.length:pos<1;$('bNext').disabled=!m;$('bSave').disabled=$('bSeen').disabled=!m;
   $('bSave').textContent=m&&saved.some(s=>s.k===m.k)?'Gemerkt':'Merken';
   $('bSeen').textContent=m&&seen.has(m.k)?'Doch zeigen':'Kenne ich';
   for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.t===type);
+  $('bNost').setAttribute('aria-pressed',nost);document.documentElement.classList.toggle('nost',nost);
   $('demo').hidden=!demo;
 }
-function persist(){if(demo)return;save('saved',saved);save('seen',[...seen]);save('abos',[...abos]);save('filter',f);save('type',type)}
+function persist(){if(demo)return;save('saved',saved);save('seen',[...seen]);save('abos',[...abos]);save('filter',f);save('type',type);save('nost',nost)}
 function toggleSave(m){const i=saved.findIndex(s=>s.k===m.k);i<0?saved.unshift({k:m.k,t:m.t,id:m.id,title:m.title,year:m.year,poster:m.poster,vote:m.vote}):saved.splice(i,1);persist();paintBar()}
 
 // ---------- Info-Fenster ----------
@@ -347,6 +355,7 @@ async function openFilter(){
    <h3>Genre</h3><div class="chips" id="gen">${GENRES.map(([n,a,b])=>`<button data-g="${n}" aria-pressed="${gs.has(n)}" ${(type==='movie'&&!a)||(type==='tv'&&!b)?'disabled':''}>${n}</button>`).join('')}</div><p class="dim" style="margin-top:8px">Mehrere Genres: Eins davon muss passen.${type==='tv'?' Graue Genres gibt es bei Serien nicht.':''}</p>
    <h3><label for="fr">Mindestbewertung: <span id="frv"></span></label></h3><input type="range" id="fr" min="0" max="9" step="0.5" value="${f.rating}">
    <h3>Erscheinungsjahr</h3><div class="two"><label class="dim">Von<input type="number" id="fy" inputmode="numeric" min="1900" max="${YEAR}" placeholder="egal" value="${esc(f.from)}"></label><label class="dim">Bis<input type="number" id="ft" inputmode="numeric" min="1900" max="${YEAR}" placeholder="egal" value="${esc(f.to)}"></label></div>
+   ${nost?`<p class="dim" style="margin-top:8px">Im Nostalgie-Modus zählt das nicht. Da kommen immer sehr bekannte Titel bis ${OLD}.</p>`:''}
    <h3>Weitere Filter</h3><div class="two"><label class="dim">Altersfreigabe<select id="fk">${opt('','egal',f.fsk)}${[0,6,12,16].map(x=>opt(x,'bis FSK '+x,f.fsk)).join('')}</select></label><label class="dim">Filmlänge<select id="fl">${opt('','egal',f.len)}${[90,105,120,150].map(x=>opt(x,`bis ${x} Min.`,f.len)).join('')}</select></label></div>
    <label class="dim" style="display:block;margin-top:12px">Reihenfolge<select id="fs">${opt('mix','Bunt gemischt',f.sort)}${opt('pop','Beliebteste zuerst',f.sort)}${opt('best','Bestbewertete zuerst',f.sort)}</select></label>
    <div class="abos" style="grid-template-columns:1fr;margin-top:12px"><label><input type="checkbox" id="fx" ${f.rare?'checked':''}><span>Auch wenig bekannte Titel zeigen</span></label></div>
@@ -373,13 +382,14 @@ const DEMO=[
  ['tv',2,'Nachtzug nach Norden',2023,8.1,[80,18],9,16,'Im Schlafwagen verschwindet ein Fahrgast. Alle anderen behaupten, es habe ihn nie gegeben.',art('#3a2a5c','#241a3d','#140e24','<circle cx="150" cy="60" r="24" fill="#f3e3c2"/><path d="M0 165h200v44H0z" fill="#c9503f"/><path d="M12 174h26v16H12zM52 174h26v16H52zM92 174h26v16H92zM132 174h26v16h-26zM172 174h26v16h-26z" fill="#ffe2a3"/>')],
  ['movie',3,'Omas großer Coup',2019,6.9,[35,80],337,6,'Vier Rentnerinnen holen sich zurück, was ihnen die Bank genommen hat. Der Plan passt auf ein Kuchenrezept.',art('#e8a13c','#b85a2b','#6e2c1b','<circle cx="100" cy="140" r="60" fill="#8a3a22"/><circle cx="100" cy="140" r="44" fill="#d9cbb5"/><circle cx="100" cy="140" r="9" fill="#5b2415"/><path d="M96 100h8v80h-8zM60 136h80v8H60z" fill="#5b2415"/>')],
  ['tv',4,'Station Kepler',2024,7.5,[10765],8,12,'Sechs Menschen auf einer Raumstation bekommen eine Nachricht von der Erde. Absender sind sie selbst.',art('#0f2b3a','#2f7a78','#164a50','<circle cx="60" cy="80" r="38" fill="#e07a4f"/><path d="M15 95Q60 60 108 62" stroke="#f5d7b0" stroke-width="6" fill="none"/><path d="M120 130h50v18h-50zM140 105h10v68h-10z" fill="#e9eef0"/>')],
- ['movie',5,'Sommer am Watzmann',2022,7.2,[12,10751],30,0,'Zwei Geschwister suchen eine verschwundene Hütte, die nur auf einer alten Karte steht.',art('#8fc4de','#4e8a56','#2b5a3a','<path d="M-10 230L70 90l34 60 30-34 80 120z" fill="#6d7f91"/><path d="M70 90l22 40-20-6-16 14z" fill="#fff"/>')]
+ ['movie',5,'Sommer am Watzmann',2022,7.2,[12,10751],30,0,'Zwei Geschwister suchen eine verschwundene Hütte, die nur auf einer alten Karte steht.',art('#8fc4de','#4e8a56','#2b5a3a','<path d="M-10 230L70 90l34 60 30-34 80 120z" fill="#6d7f91"/><path d="M70 90l22 40-20-6-16 14z" fill="#fff"/>')],
+ ['movie',6,'Der Schatz von Kasimir',1984,7.9,[12,28],337,12,'Ein Kartenzeichner und eine Pilotin suchen in der Wüste einen Tempel, den es nur bei Vollmond gibt.',art('#e4572e','#c98a3a','#7a4a1e','<circle cx="100" cy="110" r="46" fill="#f6d878"/><path d="M40 225l60-90 60 90z" fill="#8f3a1c"/><path d="M100 135l60 90h-50z" fill="#6b2712"/>')]
 ];
 async function demoApi(path,q){
   await wait(150);
   if(path.startsWith('/watch'))return{results:DP};
   if(path.startsWith('/discover')){const t=path.slice(10), g=(q.with_genres||'').split('|').filter(Boolean), p=q.with_watch_providers.split('|');
-    return{total_pages:1,results:DEMO.filter(d=>d[0]===t&&p.includes(''+d[6])&&(!g.length||d[5].some(x=>g.includes(''+x)))&&d[4]>=(q['vote_average.gte']||0)).map(d=>({id:d[1]}))}}
+    return{total_pages:1,results:DEMO.filter(d=>d[0]===t&&p.includes(''+d[6])&&(!g.length||d[5].some(x=>g.includes(''+x)))&&d[4]>=(q['vote_average.gte']||0)&&d[3]<=parseInt(q[t==='movie'?'primary_release_date.lte':'first_air_date.lte']||9999)).map(d=>({id:d[1]}))}}
   const [,t,id]=path.split('/'), d=DEMO.find(x=>x[1]===+id), mv=t==='movie', cast=['Mara Beispiel','Jonas Muster','Ida Probe','Paul Platzhalter','Lena Demo'];
   return{title:d[2],release_date:d[3]+'-05-01',vote_average:d[4],vote_count:1234,runtime:mv?104:0,number_of_seasons:mv?0:2,overview:d[8],poster_path:d[9],images:{backdrops:[0,45,90].map(y=>({file_path:d[9].replace('0%200%20200%20300',`0%20${y+60}%20200%20112`).replace('width%3D%22600%22%20height%3D%22900','width%3D%22800%22%20height%3D%22450')}))},genres:d[5].map(x=>({name:GENRES.find(g=>g[1]===x||g[2]===x)[0]})),
    release_dates:{results:[{iso_3166_1:'DE',release_dates:[{certification:''+d[7]}]}]},content_ratings:{results:[{iso_3166_1:'DE',rating:''+d[7]}]},
@@ -393,9 +403,9 @@ function setup(msg){$('setup').hidden=false;$('app').inert=true;$('key').value='
 async function start(){$('setup').hidden=true;$('app').inert=false;restart();if(!abos.size)openFilter()}
 $('keyForm').onsubmit=async e=>{e.preventDefault();const k=$('key').value.trim();if(!k)return setup('Bitte den Schlüssel einfügen.');
   const wasDemo=demo;demo=false;key=k;$('bKey').disabled=true;
-  try{await loadProvs();save('key',key);if(wasDemo){abos=new Set(load('abos',[]));f={...EMPTY,...load('filter',{})};saved=load('saved',[]);seen=new Set(load('seen',[]))}$('bKey').disabled=false;start()}
+  try{await loadProvs();save('key',key);if(wasDemo){abos=new Set(load('abos',[]));f={...EMPTY,...load('filter',{})};saved=load('saved',[]);seen=new Set(load('seen',[]));nost=load('nost',false);type=load('type','both')}$('bKey').disabled=false;start()}
   catch(x){$('bKey').disabled=false;$('keyErr').hidden=false;$('keyErr').textContent=x.message;key=load('key','');demo=wasDemo}};
-$('bDemo').onclick=()=>{demo=true;provs=DP;abos=new Set(DP.map(p=>p.provider_id));f={...EMPTY};type='both';saved=[];seen=new Set();start()};
+$('bDemo').onclick=()=>{demo=true;provs=DP;abos=new Set(DP.map(p=>p.provider_id));f={...EMPTY};type='both';nost=false;saved=[];seen=new Set();start()};
 $('bReal').onclick=()=>setup();
 $('bNext').onclick=next;
 $('bBack').onclick=()=>{if(!noting&&pos>0)pos--;if(cur())paint()};
@@ -403,6 +413,7 @@ $('bSave').onclick=()=>toggleSave(cur());
 $('bSeen').onclick=()=>{const m=cur();if(seen.has(m.k)){seen.delete(m.k);persist();paintBar()}else{seen.add(m.k);persist();next()}};
 $('bFilter').onclick=openFilter;$('bList').onclick=openList;
 $('types').onclick=e=>{const t=e.target.dataset.t;if(!t||t===type)return;type=t;f.genres=f.genres.filter(n=>{const g=GENRES.find(x=>x[0]===n);return t==='both'||g[t==='movie'?1:2]});persist();restart()};
+$('bNost').onclick=()=>{nost=!nost;persist();restart()};
 paintBar();key?start():setup();
 }
 </script>
