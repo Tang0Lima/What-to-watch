@@ -63,7 +63,12 @@ input[type=text],input[type=number],input[type=search],select{width:100%;min-hei
 #body{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px calc(28px + var(--b))}
 #foot{padding:10px 16px calc(12px + var(--b));display:grid;grid-template-columns:auto 1fr;gap:8px}
 #body h3{font-size:19px;margin:26px 0 10px}
-.back{width:calc(100% + 32px);margin:0 -16px;aspect-ratio:16/9;object-fit:cover;display:block}
+.gal{position:relative;margin:0 -16px}
+.gal div{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.gal div::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 100%;width:100%;aspect-ratio:16/9;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;background:var(--card2)}
+.gal span{position:absolute;right:12px;bottom:12px;background:#1d0810cc;border-radius:10px;padding:3px 9px;font-size:14px;pointer-events:none}
+.gal button{position:absolute;top:50%;translate:0 -50%;width:44px;min-height:44px;padding:0;border-radius:50%;background:#1d0810cc;font-size:24px;line-height:1}.gal button:disabled{visibility:hidden}
+.gal .p{left:10px}.gal .n{right:10px}@media(hover:none){.gal button{display:none}}
 .facts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
 .big{font-size:30px;font-weight:800}
 .row{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:0 16px 8px;scroll-snap-type:x proximity;scroll-padding:16px}
@@ -199,14 +204,14 @@ async function fill(g){
   return true;
 }
 async function detail(t,id){
-  const d=await api(`/${t}/${id}`,{language:'de-DE',include_video_language:'de,en',append_to_response:(t==='movie'?'credits,release_dates':'aggregate_credits,content_ratings')+',watch/providers,videos,reviews'});
+  const d=await api(`/${t}/${id}`,{language:'de-DE',include_video_language:'de,en',include_image_language:'null',append_to_response:(t==='movie'?'credits,release_dates':'aggregate_credits,content_ratings')+',watch/providers,videos,reviews,images'});
   const w=d['watch/providers']?.results?.DE||{}, incl=new Map();
   for(const k of['flatrate','free','ads'])for(const p of w[k]||[])if(abos.has(p.provider_id))incl.set(p.provider_id,p);
   const date=d.release_date||d.first_air_date||'';
   const cert=t==='movie'?(d.release_dates?.results.find(r=>r.iso_3166_1==='DE')?.release_dates||[]).map(x=>x.certification).find(Boolean):d.content_ratings?.results.find(r=>r.iso_3166_1==='DE')?.rating;
   const tr=(d.videos?.results||[]).filter(v=>v.site==='YouTube'&&v.type==='Trailer').sort((a,b)=>(b.iso_639_1==='de')-(a.iso_639_1==='de'))[0];
   const cast=t==='movie'?(d.credits?.cast||[]).map(c=>({n:c.name,r:c.character,p:c.profile_path})):(d.aggregate_credits?.cast||[]).map(c=>({n:c.name,r:c.roles?.[0]?.character,p:c.profile_path}));
-  return {t,id,k:t+id,title:d.title||d.name,orig:d.original_title||d.original_name,year:date.slice(0,4),poster:d.poster_path,back:d.backdrop_path,text:d.overview,line:d.tagline,vote:d.vote_average,count:d.vote_count,
+  return {t,id,k:t+id,title:d.title||d.name,orig:d.original_title||d.original_name,year:date.slice(0,4),poster:d.poster_path,pics:[...new Set([d.backdrop_path,...(d.images?.backdrops||[]).map(b=>b.file_path)].filter(Boolean))].slice(0,20),text:d.overview,line:d.tagline,vote:d.vote_average,count:d.vote_count,
     len:t==='movie'?(d.runtime?`${d.runtime} Min.`:''):(d.number_of_seasons?d.number_of_seasons+(d.number_of_seasons===1?' Staffel':' Staffeln'):''),
     genres:(d.genres||[]).map(g=>g.name),cert:/^\d+$/.test(cert||'')?+cert:null,incl:[...incl.values()],link:w.link,trailer:tr?.key,cast:cast.slice(0,25),
     by:t==='movie'?(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name):(d.created_by||[]).map(c=>c.name),revs:d.reviews?.results||[]};
@@ -298,7 +303,7 @@ function paintRevs(list){
 }
 async function openDetail(m){
   const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
-  open(m.title,`${m.back?pic(m.back,'w780','','back'):''}
+  open(m.title,`${m.pics.length?`<div class="gal"><div id="gal" tabindex="0" role="group" aria-label="Bilder zu ${esc(m.title)}">${m.pics.map((p,i)=>pic(p,'w780',`Bild ${i+1} von ${m.pics.length}`)).join('')}</div>${m.pics.length>1?'<button class="p" aria-label="Voriges Bild">‹</button><button class="n" aria-label="Nächstes Bild">›</button><span id="galn"></span>':''}</div>`:''}
    <div class="facts"><span class="star big">${m.vote?num(m.vote):'–'}</span><span class="dim">von 10 · ${Number(m.count||0).toLocaleString('de-DE')} Stimmen</span></div>
    <div class="facts dim">${facts(m)}</div><div class="facts">${m.genres.map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div>
    ${m.incl.length?`<h3>Im Abo enthalten bei</h3><div class="facts">${m.incl.map(p=>`<span>${p.logo_path?pic(p.logo_path,'w92','','logo')+' ':''}${esc(p.provider_name)}</span>`).join('')}</div>`:'<h3>Zurzeit nicht in deinen Abos</h3>'}
@@ -307,6 +312,12 @@ async function openDetail(m){
    ${m.by.length?`<p class="dim" style="margin-top:10px">${m.t==='movie'?'Regie':'Idee'}: ${esc(m.by.join(', '))}</p>`:''}${m.orig&&m.orig!==m.title?`<p class="dim">Originaltitel: ${esc(m.orig)}</p>`:''}
    ${m.cast.length?`<h3>Besetzung</h3><div class="row" tabindex="0" aria-label="Besetzung">${m.cast.map(c=>`<figure>${c.p?pic(c.p,'w185',c.n):`<div class="ini">${esc(ini(c.n))}</div>`}<b>${esc(c.n)}</b><br><span class="dim">${esc(c.r)}</span></figure>`).join('')}</div>`:''}
    <h3>Kommentare</h3><div id="revs"><p class="dim">Lade Kommentare …</p></div>`);
+  if(m.pics.length>1){
+    const g=$('gal'), [a,b]=g.parentNode.querySelectorAll('button'), at=()=>Math.round(g.scrollLeft/(g.clientWidth+4));
+    const upd=()=>{$('galn').textContent=`${at()+1} / ${m.pics.length}`;a.disabled=!at();b.disabled=at()>=m.pics.length-1};
+    const go=d=>g.scrollTo({left:(at()+d)*(g.clientWidth+4),behavior:'smooth'});
+    a.onclick=()=>go(-1);b.onclick=()=>go(1);g.onscroll=()=>{if(g.isConnected&&g.clientWidth)upd()};upd();
+  }
   try{
     if(!m.en){m.en=await api(`/${m.t}/${m.id}`,{language:'en-US',append_to_response:'reviews'});const ids=new Set(m.revs.map(r=>r.id));m.revs=[...m.revs,...(m.en.reviews?.results||[]).filter(r=>!ids.has(r.id))]}
     if(!sheetOpen||!$('revs')||$('sTitle').textContent!==m.title)return;
@@ -370,7 +381,7 @@ async function demoApi(path,q){
   if(path.startsWith('/discover')){const t=path.slice(10), g=(q.with_genres||'').split('|').filter(Boolean), p=q.with_watch_providers.split('|');
     return{total_pages:1,results:DEMO.filter(d=>d[0]===t&&p.includes(''+d[6])&&(!g.length||d[5].some(x=>g.includes(''+x)))&&d[4]>=(q['vote_average.gte']||0)).map(d=>({id:d[1]}))}}
   const [,t,id]=path.split('/'), d=DEMO.find(x=>x[1]===+id), mv=t==='movie', cast=['Mara Beispiel','Jonas Muster','Ida Probe','Paul Platzhalter','Lena Demo'];
-  return{title:d[2],release_date:d[3]+'-05-01',vote_average:d[4],vote_count:1234,runtime:mv?104:0,number_of_seasons:mv?0:2,overview:d[8],poster_path:d[9],genres:d[5].map(x=>({name:GENRES.find(g=>g[1]===x||g[2]===x)[0]})),
+  return{title:d[2],release_date:d[3]+'-05-01',vote_average:d[4],vote_count:1234,runtime:mv?104:0,number_of_seasons:mv?0:2,overview:d[8],poster_path:d[9],images:{backdrops:[0,45,90].map(y=>({file_path:d[9].replace('0%200%20200%20300',`0%20${y+60}%20200%20112`).replace('width%3D%22600%22%20height%3D%22900','width%3D%22800%22%20height%3D%22450')}))},genres:d[5].map(x=>({name:GENRES.find(g=>g[1]===x||g[2]===x)[0]})),
    release_dates:{results:[{iso_3166_1:'DE',release_dates:[{certification:''+d[7]}]}]},content_ratings:{results:[{iso_3166_1:'DE',rating:''+d[7]}]},
    credits:{cast:cast.map(n=>({name:n,character:'Rolle'})),crew:[]},aggregate_credits:{cast:cast.map(n=>({name:n,roles:[{character:'Rolle'}]}))},
    reviews:{results:[{id:'d',author:'Beispielkommentar',author_details:{rating:8},created_at:'2024-03-02',content:'Hier stehen bei echten Titeln die Kommentare von TMDB-Nutzern, mit Note und Datum. Längere Texte lassen sich aufklappen.'}]},
